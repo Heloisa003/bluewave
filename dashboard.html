@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Bluewave</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base:       #060c1a;
+      --bg-sidebar:    #09112199;
+      --bg-player:     #070f1e;
+      --bg-card:       #0e1b32;
+      --bg-card-hover: #132240;
+      --bg-elevated:   #111e38;
+      --primary:       #1d4ed8;
+      --primary-h:     #1e40af;
+      --primary-l:     #3b82f6;
+      --accent:        #60a5fa;
+      --accent-bright: #93c5fd;
+      --glow:          rgba(29,78,216,0.35);
+      --text:          #e8f0fe;
+      --text-sub:      #6b8cba;
+      --text-muted:    #334d73;
+      --border:        #142040;
+      --border-bright: #1e3057;
+      --player-h:      80px;
+      --sidebar-w:     240px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      height: 100vh; overflow: hidden;
+      display: grid;
+      grid-template-rows: 1fr var(--player-h);
+      grid-template-columns: var(--sidebar-w) 1fr;
+      grid-template-areas: "sidebar main" "player player";
+    }
+
+    /* ═══ SIDEBAR ═══ */
+    .sidebar {
+      grid-area: sidebar;
+      background: var(--bg-sidebar);
+      display: flex; flex-direction: column;
+      overflow: hidden; border-right: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 22px 20px 18px; text-decoration: none;
+    }
+    .logo-icon {
+      width: 34px; height: 34px;
+      background: var(--primary); border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 16px var(--glow); flex-shrink: 0;
+    }
+    .logo-icon svg { width: 20px; height: 20px; fill: white; }
+    .logo-text {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: 18px; color: var(--text); letter-spacing: -0.3px;
+    }
+    .logo-text span { color: var(--accent); }
+
+    .nav-section { padding: 0 12px 8px; }
+    .nav-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-muted); padding: 14px 8px 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 9px 10px; border-radius: 8px;
+      color: var(--text-sub); text-decoration: none;
+      font-size: 14px; font-weight: 500; cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: var(--bg-elevated); color: var(--text); }
+    .nav-item.active { background: var(--bg-elevated); color: var(--accent-bright); }
+
+    .sidebar-lists {
+      flex: 1; overflow-y: auto; padding: 0 12px;
+      scrollbar-width: thin; scrollbar-color: var(--border-bright) transparent;
+    }
+
+    .list-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 8px; border-radius: 6px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .list-item:hover { background: var(--bg-elevated); }
+    .list-thumb {
+      width: 38px; height: 38px; border-radius: 6px;
+      flex-shrink: 0; display: flex; align-items: center;
+      justify-content: center; font-size: 18px;
+    }
+    .list-info { min-width: 0; }
+    .list-name {
+      font-size: 13.5px; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      color: var(--text-sub);
+    }
+    .list-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+
+    .sidebar-footer { padding: 12px; border-top: 1px solid var(--border); }
+    .user-card {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 10px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .user-card:hover { background: var(--bg-elevated); }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: white; flex-shrink: 0;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name {
+      font-size: 13.5px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .user-plan { font-size: 11px; color: var(--accent); }
+    .btn-logout {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; padding: 4px; border-radius: 4px;
+      transition: color 0.15s; flex-shrink: 0;
+    }
+    .btn-logout:hover { color: var(--text); }
+
+    /* ═══ MAIN ═══ */
+    .main {
+      grid-area: main; overflow-y: auto;
+      scrollbar-width: thin; scrollbar-color: var(--border-bright) transparent;
+      background: linear-gradient(180deg, #0d1e3e 0%, var(--bg-base) 360px);
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 28px; background: transparent; transition: background 0.3s;
+    }
+    .topbar.scrolled { background: rgba(6,12,26,0.92); backdrop-filter: blur(12px); }
+
+    .nav-arrows { display: flex; gap: 8px; }
+    .nav-arrow {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(0,0,0,0.4); border: none; color: var(--text);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .nav-arrow:hover { background: rgba(255,255,255,0.1); }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .topbar-greeting { font-size: 13.5px; color: var(--text-sub); font-weight: 500; }
+
+    .content { padding: 8px 28px 32px; }
+
+    .section-header {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin: 28px 0 16px;
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 20px; letter-spacing: -0.3px;
+    }
+    .section-more {
+      font-size: 12px; font-weight: 600; color: var(--text-muted);
+      text-decoration: none; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .section-more:hover { color: var(--text); }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 16px;
+    }
+
+    .music-card {
+      background: var(--bg-card); border-radius: 10px; padding: 14px;
+      cursor: pointer; transition: background 0.2s, transform 0.15s;
+      position: relative;
+    }
+    .music-card:hover { background: var(--bg-card-hover); transform: translateY(-2px); }
+
+    .card-cover {
+      width: 100%; aspect-ratio: 1; border-radius: 7px;
+      object-fit: cover; margin-bottom: 12px;
+      background: var(--bg-elevated);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .card-cover.round { border-radius: 50%; }
+    .card-title-text {
+      font-size: 13.5px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px;
+    }
+    .card-subtitle {
+      font-size: 12px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4;
+    }
+
+    .card-play {
+      position: absolute; bottom: 68px; right: 18px;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--primary); border: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; opacity: 0; transform: translateY(6px);
+      transition: opacity 0.2s, transform 0.2s, background 0.15s;
+      box-shadow: 0 4px 16px var(--glow);
+    }
+    .card-play svg { fill: white; width: 18px; height: 18px; }
+    .music-card:hover .card-play { opacity: 1; transform: translateY(0); }
+    .card-play:hover { background: var(--primary-l); transform: scale(1.06) !important; }
+
+    /* Featured */
+    .featured-banner {
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0f2d6e 0%, #1d4ed8 60%, #3b82f6 100%);
+      padding: 32px; display: flex; align-items: center; gap: 24px;
+      cursor: pointer; transition: filter 0.2s;
+      position: relative; overflow: hidden; margin-bottom: 28px;
+    }
+    .featured-banner::after {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 80% 50%, rgba(255,255,255,0.08) 0%, transparent 60%);
+    }
+    .featured-banner:hover { filter: brightness(1.07); }
+
+    .featured-cover {
+      width: 90px; height: 90px; border-radius: 10px;
+      font-size: 52px; display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.15); flex-shrink: 0;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    }
+    .featured-info { flex: 1; z-index: 1; }
+    .featured-label {
+      font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.12em; font-weight: 700; opacity: 0.75; margin-bottom: 6px;
+    }
+    .featured-title {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: 26px; letter-spacing: -0.5px; line-height: 1.2; margin-bottom: 6px;
+    }
+    .featured-meta { font-size: 13px; opacity: 0.7; }
+    .featured-btn {
+      background: white; color: #0f2d6e; border: none; border-radius: 50px;
+      padding: 10px 24px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: transform 0.1s, opacity 0.15s;
+      z-index: 1; flex-shrink: 0;
+    }
+    .featured-btn:hover { opacity: 0.9; transform: scale(1.03); }
+
+    /* Quick grid */
+    .quick-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .quick-item {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg-card); border-radius: 8px; overflow: hidden;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .quick-item:hover { background: var(--bg-card-hover); }
+    .quick-thumb {
+      width: 52px; height: 52px; flex-shrink: 0; font-size: 28px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg-elevated);
+    }
+    .quick-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ═══ PLAYER ═══ */
+    .player {
+      grid-area: player; background: var(--bg-player);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 2fr 1fr;
+      align-items: center; padding: 0 20px; gap: 16px;
+    }
+
+    .now-playing { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .np-thumb {
+      width: 52px; height: 52px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; flex-shrink: 0; box-shadow: 0 2px 10px var(--glow);
+    }
+    .np-info { min-width: 0; }
+    .np-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .np-artist { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .np-actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .np-btn {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; padding: 4px; transition: color 0.15s, transform 0.1s; display: flex;
+    }
+    .np-btn:hover { color: var(--text); transform: scale(1.1); }
+    .np-btn.active { color: var(--accent); }
+
+    .controls { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .ctrl-buttons { display: flex; align-items: center; gap: 16px; }
+    .ctrl-btn {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; padding: 4px; transition: color 0.15s, transform 0.1s; display: flex;
+    }
+    .ctrl-btn:hover { color: var(--text); transform: scale(1.1); }
+    .ctrl-play {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--text); border: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.1s, background 0.15s;
+    }
+    .ctrl-play svg { fill: var(--bg-base); width: 18px; height: 18px; }
+    .ctrl-play:hover { transform: scale(1.06); background: var(--accent-bright); }
+
+    .progress-row { display: flex; align-items: center; gap: 10px; width: 100%; }
+    .prog-time { font-size: 11px; color: var(--text-muted); min-width: 34px; text-align: center; }
+    .prog-bar {
+      flex: 1; height: 4px; background: var(--border-bright);
+      border-radius: 2px; position: relative; cursor: pointer;
+    }
+    .prog-fill {
+      height: 100%; background: var(--text); border-radius: 2px;
+      width: 35%; transition: background 0.15s; position: relative;
+    }
+    .prog-bar:hover .prog-fill { background: var(--accent); }
+    .prog-thumb {
+      position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+      width: 12px; height: 12px; border-radius: 50%; background: white;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .prog-bar:hover .prog-thumb { opacity: 1; }
+
+    .volume-area { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .vol-bar { width: 88px; height: 4px; background: var(--border-bright); border-radius: 2px; cursor: pointer; }
+    .vol-fill { height: 100%; background: var(--text); border-radius: 2px; width: 70%; transition: background 0.15s; }
+    .vol-bar:hover .vol-fill { background: var(--accent); }
+
+    /* ═══ LOADING ═══ */
+    #loading-screen {
+      position: fixed; inset: 0; background: var(--bg-base);
+      z-index: 9999; display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 20px; transition: opacity 0.4s;
+    }
+    #loading-screen.hide { opacity: 0; pointer-events: none; }
+    .loading-logo { display: flex; align-items: center; gap: 12px; }
+    .loading-logo .logo-icon { width: 48px; height: 48px; border-radius: 14px; }
+    .loading-logo .logo-icon svg { width: 28px; height: 28px; }
+    .loading-logo .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; }
+    .loading-spinner {
+      width: 28px; height: 28px;
+      border: 2px solid var(--border-bright); border-top-color: var(--primary);
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ═══ TODO MODAL ═══ */
+    .todo-priority {
+      display: flex; gap: 6px; margin-top: 10px;
+    }
+    .prio-btn {
+      flex: 1; padding: 6px 0; border-radius: 6px;
+      border: 1px solid var(--border-bright);
+      background: transparent; color: var(--text-sub);
+      font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-align: center;
+    }
+    .prio-btn.selected { color: white; border-color: transparent; }
+    .prio-btn[data-p="baixa"].selected  { background: #15803d; }
+    .prio-btn[data-p="média"].selected  { background: #b45309; }
+    .prio-btn[data-p="alta"].selected   { background: #b91c1c; }
+
+    .todo-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: #0a1628; border-radius: 8px; padding: 12px 14px;
+      border: 1px solid var(--border); transition: border-color 0.15s;
+    }
+    .todo-item:hover { border-color: var(--border-bright); }
+    .todo-item.done .todo-text { text-decoration: line-through; opacity: 0.45; }
+
+    .todo-check {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid var(--border-bright); flex-shrink: 0;
+      cursor: pointer; transition: all 0.2s; margin-top: 1px;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent;
+    }
+    .todo-check.checked { background: var(--primary); border-color: var(--primary); }
+    .todo-check.checked::after { content: '✓'; color: white; font-size: 11px; font-weight: 700; }
+
+    .todo-body { flex: 1; min-width: 0; }
+    .todo-text { font-size: 13.5px; font-weight: 500; color: var(--text); word-break: break-word; }
+    .todo-badges { display: flex; align-items: center; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+    .todo-badge {
+      font-size: 10.5px; font-weight: 600; padding: 2px 8px;
+      border-radius: 20px; letter-spacing: 0.03em;
+    }
+    .badge-baixa  { background: #14532d55; color: #4ade80; border: 1px solid #14532d; }
+    .badge-média  { background: #78350f55; color: #fbbf24; border: 1px solid #78350f; }
+    .badge-alta   { background: #7f1d1d55; color: #f87171; border: 1px solid #7f1d1d; }
+    .todo-date { font-size: 11px; color: var(--text-muted); }
+
+    .todo-del {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; font-size: 18px; padding: 2px 6px;
+      border-radius: 4px; flex-shrink: 0;
+      transition: color 0.15s, background 0.15s;
+    }
+    .todo-del:hover { color: #f87171; background: #2d121220; }
+
+    /* Estatísticas rápidas */
+    .todo-stats {
+      display: flex; gap: 10px; margin-bottom: 14px;
+    }
+    .stat-box {
+      flex: 1; background: #0a1628; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; text-align: center;
+    }
+    .stat-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
+    .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<div id="loading-screen">
+  <div class="loading-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M2 12c1.5 0 1.5-2 3-2s1.5 2 3 2 1.5-2 3-2 1.5 2 3 2 1.5-2 3-2v4c-1.5 0-1.5 2-3 2s-1.5-2-3-2-1.5 2-3 2-1.5-2-3-2-1.5 2-3 2v-4z"/></svg>
+    </div>
+    <span class="logo-text">Blue<span style="color:var(--accent)">wave</span></span>
+  </div>
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <a href="#" class="sidebar-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M2 12c1.5 0 1.5-2 3-2s1.5 2 3 2 1.5-2 3-2 1.5 2 3 2 1.5-2 3-2v4c-1.5 0-1.5 2-3 2s-1.5-2-3-2-1.5 2-3 2-1.5-2-3-2-1.5 2-3 2v-4z"/></svg>
+    </div>
+    <span class="logo-text">Blue<span>wave</span></span>
+  </a>
+
+  <nav class="nav-section">
+    <button class="nav-item active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 3.247a1 1 0 00-1 0L4 7.577V20h4.5v-6a1 1 0 011-1h5a1 1 0 011 1v6H20V7.577l-7.5-4.33zm-2-1.732a3 3 0 013 0l7.5 4.33A2 2 0 0122 7.577V21a1 1 0 01-1 1h-6.5a1 1 0 01-1-1v-6h-3v6a1 1 0 01-1 1H3a1 1 0 01-1-1V7.577a2 2 0 011-1.732l7.5-4.33z"/></svg>
+      Início
+    </button>
+    <button class="nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10.533 1.279c-5.18 0-9.407 4.14-9.407 9.279s4.226 9.279 9.407 9.279c2.234 0 4.29-.77 5.907-2.058l4.353 4.353a1 1 0 101.414-1.414l-4.344-4.344a9.157 9.157 0 001.277-4.816c0-5.14-4.226-9.28-9.407-9.28zm-7.407 9.279c0-4.006 3.302-7.28 7.407-7.28s7.407 3.274 7.407 7.28-3.302 7.279-7.407 7.279-7.407-3.273-7.407-7.28z"/></svg>
+      Buscar
+    </button>
+    <button class="nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 22a1 1 0 01-1-1V3a1 1 0 012 0v18a1 1 0 01-1 1zM15.5 2.134A1 1 0 0014 3v18a1 1 0 001.5.866l7-4a1 1 0 000-1.732l-7-4zM7 7a1 1 0 000 2h6a1 1 0 000-2H7zm0 4a1 1 0 000 2h6a1 1 0 000-2H7zm0 4a1 1 0 000 2h6a1 1 0 000-2H7z"/></svg>
+      Biblioteca
+    </button>
+  </nav>
+
+  <div class="nav-section" style="padding-bottom:0">
+    <div class="nav-label">Listas</div>
+  </div>
+
+  <div class="sidebar-lists">
+    <div class="list-item"><div class="list-thumb" style="background:#0f2d6e">📋</div><div class="list-info"><div class="list-name">Tarefas do dia</div><div class="list-meta">To-do</div></div></div>
+    <div class="list-item"><div class="list-thumb" style="background:#1a3a6b">🎯</div><div class="list-info"><div class="list-name">Metas da semana</div><div class="list-meta">To-do</div></div></div>
+    <div class="list-item"><div class="list-thumb" style="background:#0e2857">💡</div><div class="list-info"><div class="list-name">Ideias & Projetos</div><div class="list-meta">To-do</div></div></div>
+    <div class="list-item"><div class="list-thumb" style="background:#07203e">🛒</div><div class="list-info"><div class="list-name">Compras</div><div class="list-meta">To-do</div></div></div>
+    <div class="list-item"><div class="list-thumb" style="background:#0d1e38">📚</div><div class="list-info"><div class="list-name">Estudos</div><div class="list-meta">To-do</div></div></div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Carregando...</div>
+        <div class="user-plan">Bluewave Free</div>
+      </div>
+      <button class="btn-logout" id="btn-logout" title="Sair">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.75 1a.75.75 0 01.75.75v10.5a.75.75 0 01-1.5 0V1.75A.75.75 0 0111.75 1zm4.28 2.943a.75.75 0 01.976-.024 9.5 9.5 0 11-10.12.017.75.75 0 01.96 1.154 8 8 0 108.24-.014.75.75 0 01-.056-1.133z"/></svg>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main" id="main-content">
+  <div class="topbar" id="topbar">
+    <div class="nav-arrows">
+      <button class="nav-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15.957 2.793a1 1 0 010 1.414L8.164 12l7.793 7.793a1 1 0 11-1.414 1.414L5.336 12l9.207-9.207a1 1 0 011.414 0z"/></svg></button>
+      <button class="nav-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8.043 2.793a1 1 0 000 1.414L15.836 12 8.043 19.793a1 1 0 001.414 1.414L18.664 12 9.457 2.793a1 1 0 00-1.414 0z"/></svg></button>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-greeting" id="topbar-greeting">Olá!</span>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Featured -->
+    <div class="featured-banner">
+      <div class="featured-cover">🌊</div>
+      <div class="featured-info">
+        <div class="featured-label">Bem-vindo ao Bluewave</div>
+        <div class="featured-title">Sua central de tarefas</div>
+        <div class="featured-meta">Organize, priorize e conquiste seus objetivos</div>
+      </div>
+      <button class="featured-btn" id="open-todo-hero">+ Nova Tarefa</button>
+    </div>
+
+    <!-- Quick -->
+    <div class="section-header"><h2 class="section-title">Acesso rápido</h2></div>
+    <div class="quick-grid">
+      <div class="quick-item"><div class="quick-thumb">📋</div><div class="quick-name">Tarefas do dia</div></div>
+      <div class="quick-item"><div class="quick-thumb">🎯</div><div class="quick-name">Metas da semana</div></div>
+      <div class="quick-item"><div class="quick-thumb">💡</div><div class="quick-name">Ideias & Projetos</div></div>
+      <div class="quick-item"><div class="quick-thumb">🛒</div><div class="quick-name">Compras</div></div>
+      <div class="quick-item"><div class="quick-thumb">📚</div><div class="quick-name">Estudos</div></div>
+      <div class="quick-item"><div class="quick-thumb">⭐</div><div class="quick-name">Favoritas</div></div>
+    </div>
+
+    <!-- Cards -->
+    <div class="section-header">
+      <h2 class="section-title">Explore</h2>
+      <a href="#" class="section-more">Ver tudo</a>
+    </div>
+    <div class="cards-grid">
+      <div class="music-card"><div class="card-cover" style="background:linear-gradient(135deg,#0f2d6e,#1d4ed8)">📋</div><div class="card-title-text">Produtividade</div><div class="card-subtitle">Templates prontos</div><button class="card-play"><svg viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 010 1.212L7.05 20.394A.7.7 0 016 19.788V4.212a.7.7 0 011.05-.606z"/></svg></button></div>
+      <div class="music-card"><div class="card-cover" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6)">🧠</div><div class="card-title-text">Foco & Mente</div><div class="card-subtitle">Clareza mental</div><button class="card-play"><svg viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 010 1.212L7.05 20.394A.7.7 0 016 19.788V4.212a.7.7 0 011.05-.606z"/></svg></button></div>
+      <div class="music-card"><div class="card-cover" style="background:linear-gradient(135deg,#0c2a52,#0284c7)">🏆</div><div class="card-title-text">Objetivos</div><div class="card-subtitle">Metas de longo prazo</div><button class="card-play"><svg viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 010 1.212L7.05 20.394A.7.7 0 016 19.788V4.212a.7.7 0 011.05-.606z"/></svg></button></div>
+      <div class="music-card"><div class="card-cover" style="background:linear-gradient(135deg,#134e4a,#0d9488)">📆</div><div class="card-title-text">Rotina</div><div class="card-subtitle">Hábitos diários</div><button class="card-play"><svg viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 010 1.212L7.05 20.394A.7.7 0 016 19.788V4.212a.7.7 0 011.05-.606z"/></svg></button></div>
+      <div class="music-card"><div class="card-cover" style="background:linear-gradient(135deg,#312e81,#6d28d9)">💼</div><div class="card-title-text">Trabalho</div><div class="card-subtitle">Projetos & entregas</div><button class="card-play"><svg viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 010 1.212L7.05 20.394A.7.7 0 016 19.788V4.212a.7.7 0 011.05-.606z"/></svg></button></div>
+      <div class="music-card"><div class="card-cover" style="background:linear-gradient(135deg,#7c2d12,#ea580c)">🔥</div><div class="card-title-text">Urgente</div><div class="card-subtitle">Alta prioridade</div><button class="card-play"><svg viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 010 1.212L7.05 20.394A.7.7 0 016 19.788V4.212a.7.7 0 011.05-.606z"/></svg></button></div>
+    </div>
+  </div>
+</main>
+
+<!-- PLAYER -->
+<footer class="player">
+  <div class="now-playing">
+    <div class="np-thumb">🌊</div>
+    <div class="np-info">
+      <div class="np-title">Bluewave Mix</div>
+      <div class="np-artist">Foco & Produtividade</div>
+    </div>
+    <div class="np-actions">
+      <button class="np-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8.667 1.912a6.257 6.257 0 00-7.764 7.762 1 1 0 001.25 1.25 6.257 6.257 0 007.764-7.762 1 1 0 00-1.25-1.25zM2.262 8.414A4.257 4.257 0 017.8 3.88a4.257 4.257 0 01-5.538 4.534zm6.559 7.338a1 1 0 01-1.414 0l-5.657-5.656A1 1 0 013.164 8.68l5.657 5.656a1 1 0 010 1.415zm9.166-9.338a4.257 4.257 0 01-5.538 4.534A4.257 4.257 0 0117.8 3.879a4.257 4.257 0 010 2.535zm.707 8.627a6.257 6.257 0 00-7.764-7.762 1 1 0 00-1.25 1.25 6.257 6.257 0 007.764 7.762 1 1 0 001.25-1.25zm-6.46 3.535a4.257 4.257 0 015.538-4.534 4.257 4.257 0 01-5.538 4.534z"/></svg></button>
+      <button class="np-btn active"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15.724 4.22A4.313 4.313 0 0012.485 3a4.313 4.313 0 00-3.239 1.22 4.315 4.315 0 000 6.1L12 13.066l2.754-2.745a4.315 4.315 0 00.97-4.1zm-2.618 4.874L12 10.2l-1.106-1.106a2.315 2.315 0 010-3.274A2.31 2.31 0 0112.485 5a2.31 2.31 0 011.591.648 2.315 2.315 0 01.03 3.446zM12 20.965l7.455-7.446a6.315 6.315 0 00.614-8.382 1 1 0 10-1.562 1.251 4.315 4.315 0 01-.42 5.724L12 18.558l-6.087-6.446a4.315 4.315 0 01-.42-5.724 1 1 0 10-1.562-1.251 6.315 6.315 0 00.614 8.382L12 20.965z"/></svg></button>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="ctrl-buttons">
+      <button class="ctrl-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 6.375a4.125 4.125 0 118.25 0 4.125 4.125 0 01-8.25 0zM14.25 8.625a3.375 3.375 0 116.75 0 3.375 3.375 0 01-6.75 0zM1.5 19.125a7.125 7.125 0 0114.25 0v.003l-.001.119a.75.75 0 01-.363.63 13.067 13.067 0 01-6.761 1.873c-2.472 0-4.786-.684-6.76-1.873a.75.75 0 01-.364-.63l-.001-.122zM17.25 19.128l-.001.144a2.25 2.25 0 01-.233.96 10.088 10.088 0 005.06-1.01.75.75 0 00.42-.643 4.875 4.875 0 00-6.957-4.611 8.586 8.586 0 011.71 5.157v.003z"/></svg></button>
+      <button class="ctrl-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.676 3.38A1 1 0 0116 4.244v1.15a13.001 13.001 0 00-12 13.097A1 1 0 005.996 19.5l.005-.195A11 11 0 0116 9.395v1.211a1 1 0 001.676.738l3-2.625a1 1 0 000-1.476l-3-2.625a1 1 0 00-.676-.738v1.15z"/></svg></button>
+      <button class="ctrl-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3.3 1a.7.7 0 01.7.7v8.05L19.116 1.592a.7.7 0 011.068.593v19.63a.7.7 0 01-1.068.593L4 13.95v8.054a.7.7 0 01-.7.7H1.7a.7.7 0 01-.7-.7V1.7a.7.7 0 01.7-.7h1.6z"/></svg></button>
+      <button class="ctrl-play" id="play-btn"><svg id="play-icon" viewBox="0 0 24 24"><path d="M7.05 3.606l13.49 7.788a.7.7 0 010 1.212L7.05 20.394A.7.7 0 016 19.788V4.212a.7.7 0 011.05-.606z"/></svg></button>
+      <button class="ctrl-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.7 1a.7.7 0 00-.7.7v8.05L4.884 1.592A.7.7 0 003.816 2.185v19.63a.7.7 0 001.068.593L20 13.95v8.054a.7.7 0 00.7.7h1.6a.7.7 0 00.7-.7V1.7a.7.7 0 00-.7-.7h-1.6z"/></svg></button>
+      <button class="ctrl-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M0 4.75A3.75 3.75 0 013.75 1h10.736a1 1 0 010 2H3.75A1.75 1.75 0 002 4.75v5a1.75 1.75 0 001.75 1.75H17a1 1 0 010 2H3.75A3.75 3.75 0 010 9.75v-5zM24 19.25A3.75 3.75 0 0120.25 23H9.514a1 1 0 010-2h10.736A1.75 1.75 0 0022 19.25v-5a1.75 1.75 0 00-1.75-1.75H7a1 1 0 010-2h13.25A3.75 3.75 0 0124 14.25v5z"/></svg></button>
+    </div>
+    <div class="progress-row">
+      <span class="prog-time">1:23</span>
+      <div class="prog-bar"><div class="prog-fill"><div class="prog-thumb"></div></div></div>
+      <span class="prog-time">3:57</span>
+    </div>
+  </div>
+  <div class="volume-area">
+    <button class="ctrl-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a1 1 0 00-1.707-.707L6.586 7H3.5A1.5 1.5 0 002 8.5v7A1.5 1.5 0 003.5 17h3.086l4.707 4.707A1 1 0 0013 21V3zm5.293 3.293a1 1 0 011.414 1.414A7.975 7.975 0 0122 12a7.975 7.975 0 01-2.293 5.293 1 1 0 01-1.414-1.414A5.975 5.975 0 0020 12a5.975 5.975 0 00-1.707-4.293zM16.586 8.12a1 1 0 00-1.172 1.638A2.995 2.995 0 0117 12a2.995 2.995 0 01-1.586 2.643 1 1 0 001.172 1.638A4.995 4.995 0 0019 12a4.995 4.995 0 00-2.414-4.28z"/></svg></button>
+    <div class="vol-bar"><div class="vol-fill"></div></div>
+  </div>
+</footer>
+
+<script type="module">
+  // ─── ⚙️  CONFIGURE AQUI ───────────────────────────
+  const SUPABASE_URL      = 'https://nfmpbamjkaxeuvfkscsr.supabase.co'
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mbXBiYW1qa2F4ZXV2ZmtzY3NyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4NzAzMDcsImV4cCI6MjA5NjQ0NjMwN30.g3Bxptp1z4wpik3bWl8Sq_Q9bMsmdyz-EviFSmIqbkk'
+  const LOGIN_URL         = 'login.html'
+  // ──────────────────────────────────────────────────
+
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+  // ── Auth guard ────────────────────────────────────
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) { window.location.href = LOGIN_URL; }
+
+  const user = session.user
+  const displayName = user.user_metadata?.full_name
+                   || user.user_metadata?.name
+                   || user.email?.split('@')[0]
+                   || 'Usuário'
+
+  document.getElementById('user-name').textContent = displayName
+  document.getElementById('user-avatar').textContent = displayName.charAt(0).toUpperCase()
+  document.getElementById('topbar-greeting').textContent = `Olá, ${displayName.split(' ')[0]}!`
+
+  const ls = document.getElementById('loading-screen')
+  ls.classList.add('hide')
+  setTimeout(() => ls.remove(), 500)
+
+  // ── Logout ────────────────────────────────────────
+  document.getElementById('btn-logout').addEventListener('click', async () => {
+    await supabase.auth.signOut()
+    window.location.href = LOGIN_URL
+  })
+
+  // ── Topbar scroll ─────────────────────────────────
+  const mainEl = document.getElementById('main-content')
+  const topbar = document.getElementById('topbar')
+  mainEl.addEventListener('scroll', () => topbar.classList.toggle('scrolled', mainEl.scrollTop > 20))
+
+  // ── Play/pause ────────────────────────────────────
+  let playing = false
+  const playBtn  = document.getElementById('play-btn')
+  const playIcon = document.getElementById('play-icon')
+  const pauseD = 'M5.7 3a.7.7 0 00-.7.7v16.6a.7.7 0 00.7.7h2.6a.7.7 0 00.7-.7V3.7a.7.7 0 00-.7-.7H5.7zm10 0a.7.7 0 00-.7.7v16.6a.7.7 0 00.7.7h2.6a.7.7 0 00.7-.7V3.7a.7.7 0 00-.7-.7h-2.6z'
+  const playD  = 'M7.05 3.606l13.49 7.788a.7.7 0 010 1.212L7.05 20.394A.7.7 0 016 19.788V4.212a.7.7 0 011.05-.606z'
+  playBtn.addEventListener('click', () => {
+    playing = !playing
+    playIcon.querySelector('path').setAttribute('d', playing ? pauseD : playD)
+  })
+
+  // ════════════════════════════════════════════════
+  //  CRUD — TO-DO LIST
+  // ════════════════════════════════════════════════
+
+  // ── Botão flutuante ───────────────────────────────
+  const todoBtn = document.createElement('button')
+  todoBtn.style.cssText = `
+    position:fixed; bottom:100px; right:28px; z-index:100;
+    background:var(--primary); color:white; border:none; border-radius:50px;
+    padding:12px 22px; font-family:'DM Sans',sans-serif; font-size:14px;
+    font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px;
+    box-shadow:0 4px 24px rgba(29,78,216,0.5); transition:transform 0.15s, background 0.15s;
+  `
+  todoBtn.innerHTML = '✅ Minhas Tarefas'
+  todoBtn.onmouseenter = () => todoBtn.style.transform = 'scale(1.05)'
+  todoBtn.onmouseleave = () => todoBtn.style.transform = 'scale(1)'
+  document.body.appendChild(todoBtn)
+
+  // ── Modal ─────────────────────────────────────────
+  const modal = document.createElement('div')
+  modal.style.cssText = `
+    display:none; position:fixed; inset:0; z-index:200;
+    background:rgba(0,0,0,0.8); backdrop-filter:blur(8px);
+    align-items:center; justify-content:center;
+  `
+  modal.innerHTML = `
+    <div style="background:#0b1526;border:1px solid #1e3057;border-radius:18px;
+      padding:28px;width:100%;max-width:480px;margin:20px;
+      box-shadow:0 12px 60px rgba(0,0,0,0.7);display:flex;flex-direction:column;gap:0;
+      max-height:90vh;overflow:hidden;">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <h2 style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#e8f0fe">
+          ✅ Minhas Tarefas
+        </h2>
+        <button id="todo-close" style="background:none;border:none;color:#6b8cba;
+          font-size:26px;cursor:pointer;padding:0 4px;line-height:1">×</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="todo-stats" id="todo-stats">
+        <div class="stat-box"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-done" style="color:#4ade80">0</div><div class="stat-label">Concluídas</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-pending" style="color:#f87171">0</div><div class="stat-label">Pendentes</div></div>
+      </div>
+
+      <!-- Input -->
+      <div style="margin-bottom:12px">
+        <input id="todo-input" placeholder="Descreva sua tarefa..."
+          style="width:100%;padding:11px 14px;background:#070f1e;
+          border:1px solid #1e3057;border-radius:8px;color:#e8f0fe;
+          font-family:'DM Sans',sans-serif;font-size:14px;outline:none;
+          transition:border-color 0.2s;margin-bottom:8px"
+          onfocus="this.style.borderColor='#1d4ed8'"
+          onblur="this.style.borderColor='#1e3057'"/>
+        <div class="todo-priority" id="priority-btns">
+          <button class="prio-btn selected" data-p="baixa">🟢 Baixa</button>
+          <button class="prio-btn" data-p="média">🟡 Média</button>
+          <button class="prio-btn" data-p="alta">🔴 Alta</button>
+        </div>
+        <button id="todo-add" style="width:100%;margin-top:10px;padding:11px;
+          background:#1d4ed8;color:white;border:none;border-radius:8px;
+          font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;
+          cursor:pointer;transition:background 0.15s;"
+          onmouseenter="this.style.background='#1e40af'"
+          onmouseleave="this.style.background='#1d4ed8'">
+          + Adicionar Tarefa
+        </button>
+      </div>
+
+      <!-- Msg erro -->
+      <div id="todo-msg" style="display:none;font-size:13px;color:#f87171;
+        margin-bottom:10px;padding:8px 12px;background:#2d121222;
+        border-radius:6px;border:1px solid #f8717144"></div>
+
+      <!-- Filtro -->
+      <div style="display:flex;gap:6px;margin-bottom:12px">
+        <button class="filter-btn active-filter" data-f="todas"
+          style="flex:1;padding:6px;border-radius:6px;border:1px solid #1e3057;
+          background:#1d4ed820;color:#60a5fa;font-family:'DM Sans',sans-serif;
+          font-size:12px;font-weight:600;cursor:pointer">Todas</button>
+        <button class="filter-btn" data-f="pendentes"
+          style="flex:1;padding:6px;border-radius:6px;border:1px solid #1e3057;
+          background:transparent;color:#6b8cba;font-family:'DM Sans',sans-serif;
+          font-size:12px;font-weight:600;cursor:pointer">Pendentes</button>
+        <button class="filter-btn" data-f="concluídas"
+          style="flex:1;padding:6px;border-radius:6px;border:1px solid #1e3057;
+          background:transparent;color:#6b8cba;font-family:'DM Sans',sans-serif;
+          font-size:12px;font-weight:600;cursor:pointer">Concluídas</button>
+      </div>
+
+      <!-- Lista -->
+      <div id="todo-list" style="display:flex;flex-direction:column;gap:8px;
+        overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:#1e3057 transparent;
+        padding-right:2px"></div>
+
+      <p id="todo-empty" style="text-align:center;color:#334d73;font-size:14px;
+        padding:28px 0;display:none">
+        Nenhuma tarefa aqui.<br>Adicione uma acima! 👆
+      </p>
+    </div>
+  `
+  document.body.appendChild(modal)
+
+  // Refs
+  const todoList   = document.getElementById('todo-list')
+  const todoEmpty  = document.getElementById('todo-empty')
+  const todoInput  = document.getElementById('todo-input')
+  const todoMsg    = document.getElementById('todo-msg')
+
+  let currentFilter   = 'todas'
+  let selectedPriority = 'baixa'
+  let allTasks = []
+
+  // Prioridade
+  document.querySelectorAll('.prio-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.prio-btn').forEach(b => b.classList.remove('selected'))
+      btn.classList.add('selected')
+      selectedPriority = btn.dataset.p
+    })
+  })
+
+  // Filtro
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.remove('active-filter')
+        b.style.background = 'transparent'
+        b.style.color = '#6b8cba'
+      })
+      btn.classList.add('active-filter')
+      btn.style.background = '#1d4ed820'
+      btn.style.color = '#60a5fa'
+      currentFilter = btn.dataset.f
+      renderList()
+    })
+  })
+
+  const showMsg = (msg) => {
+    todoMsg.textContent = msg; todoMsg.style.display = 'block'
+    setTimeout(() => todoMsg.style.display = 'none', 3000)
+  }
+
+  const updateStats = () => {
+    const total   = allTasks.length
+    const done    = allTasks.filter(t => t.done).length
+    const pending = total - done
+    document.getElementById('stat-total').textContent   = total
+    document.getElementById('stat-done').textContent    = done
+    document.getElementById('stat-pending').textContent = pending
+  }
+
+  const renderList = () => {
+    let tasks = allTasks
+    if (currentFilter === 'pendentes')  tasks = allTasks.filter(t => !t.done)
+    if (currentFilter === 'concluídas') tasks = allTasks.filter(t => t.done)
+
+    todoList.innerHTML = ''
+    todoEmpty.style.display = tasks.length === 0 ? 'block' : 'none'
+
+    tasks.forEach(task => {
+      const item = document.createElement('div')
+      item.className = `todo-item${task.done ? ' done' : ''}`
+
+      const badgeClass = `badge-${task.priority}`
+      const date = new Date(task.created_at).toLocaleDateString('pt-BR')
+
+      item.innerHTML = `
+        <div class="todo-check${task.done ? ' checked' : ''}" data-id="${task.id}"></div>
+        <div class="todo-body">
+          <div class="todo-text">${task.title}</div>
+          <div class="todo-badges">
+            <span class="todo-badge ${badgeClass}">${task.priority}</span>
+            <span class="todo-date">${date}</span>
+          </div>
+        </div>
+        <button class="todo-del" data-id="${task.id}" title="Excluir">✕</button>
+      `
+
+      // Toggle concluída (UPDATE)
+      item.querySelector('.todo-check').addEventListener('click', () => toggleTask(task.id, task.done))
+      // Deletar (DELETE)
+      item.querySelector('.todo-del').addEventListener('click', () => deleteTask(task.id))
+
+      todoList.appendChild(item)
+    })
+  }
+
+  // READ
+  const loadTasks = async () => {
+    todoList.innerHTML = `<div style="text-align:center;padding:20px;color:#334d73;font-size:13px">Carregando...</div>`
+    todoEmpty.style.display = 'none'
+
+    const { data, error } = await supabase
+      .from('todos')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      todoList.innerHTML = ''
+      showMsg('Erro ao carregar tarefas.')
+      console.error(error)
+      return
+    }
+
+    allTasks = data || []
+    updateStats()
+    renderList()
+  }
+
+  // CREATE
+  document.getElementById('todo-add').addEventListener('click', async () => {
+    const title = todoInput.value.trim()
+    if (!title) { showMsg('Digite o nome da tarefa.'); return }
+    if (title.length > 120) { showMsg('Máximo de 120 caracteres.'); return }
+
+    const btn = document.getElementById('todo-add')
+    btn.disabled = true; btn.textContent = '...'
+
+    const { error } = await supabase.from('todos').insert({
+      user_id:  user.id,
+      title,
+      priority: selectedPriority,
+      done:     false
+    })
+
+    btn.disabled = false; btn.textContent = '+ Adicionar Tarefa'
+
+    if (error) { showMsg('Erro ao adicionar tarefa.'); console.error(error); return }
+
+    todoInput.value = ''
+    loadTasks()
+  })
+
+  // UPDATE — marcar como concluída/pendente
+  const toggleTask = async (id, currentDone) => {
+    const { error } = await supabase
+      .from('todos')
+      .update({ done: !currentDone })
+      .eq('id', id)
+      .eq('user_id', user.id)
+
+    if (error) { showMsg('Erro ao atualizar tarefa.'); console.error(error); return }
+    loadTasks()
+  }
+
+  // DELETE
+  const deleteTask = async (id) => {
+    const { error } = await supabase
+      .from('todos')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', user.id)
+
+    if (error) { showMsg('Erro ao excluir tarefa.'); console.error(error); return }
+    loadTasks()
+  }
+
+  // Abrir modal
+  const openModal = () => { modal.style.display = 'flex'; loadTasks() }
+  todoBtn.addEventListener('click', openModal)
+  document.getElementById('open-todo-hero').addEventListener('click', openModal)
+
+  // Fechar modal
+  document.getElementById('todo-close').addEventListener('click', () => modal.style.display = 'none')
+  modal.addEventListener('click', e => { if (e.target === modal) modal.style.display = 'none' })
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.style.display = 'none' })
+
+  // Enter no input
+  todoInput.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('todo-add').click() })
+</script>
+</body>
+</html>
